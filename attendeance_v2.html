@@ -1,0 +1,572 @@
+
+Here is the fully updated code. I have introduced a dynamic **"+ Add Another Team"** button. This allows the Site Engineer to add as many team blocks (Team Name + Workers) as needed.
+
+The script will automatically parse all the blocks, calculate the **Total Men at Work**, and group the workers neatly under their respective team names in the final WhatsApp message. The decoder has also been adapted to register multiple teams safely.
+
+### Complete HTML/CSS/JS Code
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Site Attendance System</title>
+    <style>
+        :root {
+            --primary-color: #f39c12; /* Construction Yellow */
+            --dark-color: #2c3e50;
+            --light-color: #ecf0f1;
+            --success-color: #27ae60;
+            --owner-color: #8e44ad;
+            --secondary-color: #3498db;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f7;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            gap: 20px;
+        }
+
+        .attendance-card, .decoder-card {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            box-sizing: border-box;
+        }
+
+        .attendance-card { border-top: 6px solid var(--primary-color); }
+        .decoder-card { border-top: 6px solid var(--owner-color); }
+
+        h2 {
+            text-align: center;
+            color: var(--dark-color);
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+        }
+
+        .tab-container {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #ccc;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--light-color);
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--dark-color);
+            color: #fff;
+        }
+
+        .form-group { margin-bottom: 15px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+            font-size: 0.95rem;
+        }
+
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 15px;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        .camera-container {
+            background: #000;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 15px;
+            text-align: center;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); 
+        }
+
+        .shift-badge {
+            background: var(--dark-color);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 4px;
+            display: inline-block;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--success-color);
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .btn-decode {
+            width: 100%;
+            background-color: var(--owner-color);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-add-team {
+            width: 100%;
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+            margin-bottom: 15px;
+        }
+
+        .btn-remove-team {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .team-block {
+            background: #f9f9f9;
+            border: 1px dashed #ccc;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .location-status {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-top: 8px;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .decode-result {
+            background: var(--light-color);
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            color: #2c3e50;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="attendance-card">
+    <h2>🏗️ Site Attendance Panel</h2>
+    
+    <label>Photo Verification (Selfie)</label>
+    <div class="camera-container">
+        <video id="video" autoplay playsinline muted></video>
+    </div>
+
+    <div id="shiftDisplay" class="shift-badge">Checking Shift Time...</div>
+
+    <div class="tab-container">
+        <button class="tab-btn active" onclick="switchTab('site-engg')">Site Engineer</button>
+        <button class="tab-btn" onclick="switchTab('employee')">Individual Worker</button>
+    </div>
+
+    <form id="attendanceForm" onsubmit="handleAttendance(event)">
+        
+        <!-- Site Engineer Section -->
+        <div id="enggGroup">
+            <div class="form-group">
+                <label for="engineerName">Select Engineer Name</label>
+                <select id="engineerName" onchange="updateShiftBadge()">
+                    <option value="" disabled selected>-- Choose Name --</option>
+                    <option value="Muralikrishna">Muralikrishna</option>
+                    <option value="Chelladurai">Chelladurai</option>
+                    <option value="Vinoth">Vinoth</option>
+                    <option value="Ganjayagandhi">Ganjayagandhi</option>
+                    <option value="Preethi">Preethi</option>
+                    <option value="Krishnaveni">Krishnaveni</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Teams Container -->
+            <div id="teamsContainer">
+                <div class="team-block">
+                    <label>Team Name / Category</label>
+                    <input type="text" class="team-category" placeholder="e.g. Carpenter Team, Masonry...">
+                    
+                    <label style="margin-top: 15px;">Employees/Workers Present (Comma separated)</label>
+                    <textarea class="team-names" rows="2" placeholder="e.g. John, Mike, Sarah..."></textarea>
+                </div>
+            </div>
+
+            <button type="button" class="btn-add-team" onclick="addTeamBlock()">+ Add Another Team</button>
+        </div>
+
+        <!-- Individual Worker Section -->
+        <div id="employeeGroup" class="form-group hidden">
+            <label for="employeeName">Enter Worker Name</label>
+            <input type="text" id="employeeName" placeholder="Type full name..." oninput="updateShiftBadge()">
+        </div>
+
+        <input type="hidden" id="roleType" value="Site Engineer">
+
+        <button type="submit" class="btn-submit">Submit & Open WhatsApp</button>
+        <p id="statusMessage" class="location-status">Initializing system...</p>
+    </form>
+</div>
+
+<div class="decoder-card">
+    <h2>🔑 Owner Security Decoder</h2>
+    <div class="form-group">
+        <label for="secureCodeInput">Paste Verification Code Here</label>
+        <input type="text" id="secureCodeInput" placeholder="Paste the code from WhatsApp text...">
+    </div>
+    <button type="button" class="btn-decode" onclick="decodeAttendanceToken()">Decode Attendance</button>
+    <div id="decodeResult" class="decode-result hidden">Result details will display here...</div>
+</div>
+
+<script>
+    const OWNER_PHONE_NUMBER = '919942223010'; 
+
+    window.addEventListener('DOMContentLoaded', () => {
+        initCamera();
+        updateShiftBadge();
+        setInterval(updateShiftBadge, 60000); 
+    });
+
+    function initCamera() {
+        const video = document.getElementById('video');
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
+            .then(stream => {
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                console.error("Camera access blocked: ", err);
+                document.getElementById('statusMessage').innerText = "Camera access denied. Please grant permission.";
+            });
+        }
+    }
+
+    function getShiftDetails() {
+        const now = new Date();
+        const currentHour = now.getHours();
+        const isPunchIn = currentHour < 13; 
+        return {
+            type: isPunchIn ? "PUNCH IN" : "PUNCH OUT",
+            codeFlag: isPunchIn ? "IN" : "OUT"
+        };
+    }
+
+    function updateShiftBadge() {
+        const shift = getShiftDetails();
+        const badge = document.getElementById('shiftDisplay');
+        badge.innerText = `Current Shift Status: ${shift.type}`;
+        badge.style.backgroundColor = shift.type === "PUNCH IN" ? "#27ae60" : "#d35400";
+    }
+
+    function switchTab(role) {
+        const enggGroup = document.getElementById('enggGroup');
+        const employeeGroup = document.getElementById('employeeGroup');
+        const roleTypeInput = document.getElementById('roleType');
+        const tabs = document.querySelectorAll('.tab-btn');
+
+        tabs.forEach(tab => tab.classList.remove('active'));
+
+        if (role === 'site-engg') {
+            tabs[0].classList.add('active');
+            enggGroup.classList.remove('hidden');
+            employeeGroup.classList.add('hidden');
+            roleTypeInput.value = "Site Engineer";
+        } else {
+            tabs[1].classList.add('active');
+            enggGroup.classList.add('hidden');
+            employeeGroup.classList.remove('hidden');
+            roleTypeInput.value = "Employee";
+        }
+        updateShiftBadge();
+    }
+
+    // Function to add new team blocks dynamically
+    function addTeamBlock() {
+        const container = document.getElementById('teamsContainer');
+        const block = document.createElement('div');
+        block.className = 'team-block';
+        block.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <label style="margin: 0;">Team Name / Category</label>
+                <button type="button" class="btn-remove-team" onclick="this.parentElement.parentElement.remove()">❌ Remove</button>
+            </div>
+            <input type="text" class="team-category" placeholder="e.g. Plumbers, Electricians...">
+            
+            <label style="margin-top: 15px;">Employees/Workers Present (Comma separated)</label>
+            <textarea class="team-names" rows="2" placeholder="e.g. John, Mike, Sarah..."></textarea>
+        `;
+        container.appendChild(block);
+    }
+
+    function generateSecureCode(name, dateObj, shiftFlag, lat, lon, tokenTeamName, totalMemberCount) {
+        const year = dateObj.getFullYear();
+        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const dayNum = String(dateObj.getDate()).padStart(2, '0');
+        
+        const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        const dayName = days[dateObj.getDay()];
+        
+        const cleanName = name.replace(/[^a-zA-Z]/g, '').toUpperCase();
+        const namePart = cleanName.padEnd(3, 'X').substring(0, 3);
+        
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mm = String(dateObj.getMinutes()).padStart(2, '0');
+
+        const latStr = lat ? lat.toFixed(5) : "NOLAT";
+        const lonStr = lon ? lon.toFixed(5) : "NOLON";
+
+        const safeTeamName = (tokenTeamName || "N/A").replace(/-/g, '_').replace(/\s+/g, '_');
+        const safeCount = totalMemberCount || 0;
+
+        const simpleReadablePart = `${year}${month}${dayNum}-${dayName}-${namePart}-${hh}${mm}-${shiftFlag}-${latStr}-${lonStr}-${safeTeamName}-${safeCount}`;
+        
+        return btoa(simpleReadablePart).replace(/=/g, ''); 
+    }
+
+    function handleAttendance(event) {
+        event.preventDefault();
+        
+        const role = document.getElementById('roleType').value;
+        let name = "";
+        let formattedTeamList = "";
+        let totalMemberCount = 0;
+        let validTeamCount = 0;
+        let tokenTeamName = "N/A";
+
+        if (role === "Site Engineer") {
+            name = document.getElementById('engineerName').value;
+            if (!name) return alert("Please pick an Engineer Name.");
+
+            // Loop through all dynamic team blocks
+            const teamBlocks = document.querySelectorAll('.team-block');
+            
+            teamBlocks.forEach(block => {
+                const category = block.querySelector('.team-category').value.trim();
+                const rawNames = block.querySelector('.team-names').value;
+                
+                if (category && rawNames) {
+                    const teamArray = rawNames.split(',').map(item => item.trim()).filter(item => item !== "");
+                    
+                    if (teamArray.length > 0) {
+                        validTeamCount++;
+                        if (validTeamCount === 1) tokenTeamName = category; // Set to first team name initially
+                        
+                        totalMemberCount += teamArray.length;
+                        
+                        // Format specifically for this team
+                        formattedTeamList += `\n*Team:* ${category} (${teamArray.length} workers)\n`;
+                        formattedTeamList += teamArray.map(item => `  ▪ ${item}`).join('\n') + `\n`;
+                    }
+                }
+            });
+
+            if (validTeamCount === 0) {
+                return alert("Please enter at least one Team Name and its members.");
+            }
+
+            // If there are multiple teams, update the token team name to reflect that
+            if (validTeamCount > 1) {
+                tokenTeamName = "Multiple_Teams";
+            }
+
+        } else {
+            name = document.getElementById('employeeName').value.trim();
+            if (!name) return alert("Please input a Worker Name.");
+        }
+
+        const statusText = document.getElementById('statusMessage');
+        statusText.innerText = "Tracking location coordinates...";
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, position.coords.latitude, position.coords.longitude);
+                },
+                () => {
+                    statusText.innerText = "Location timeout. Submitting without GPS...";
+                    sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, null, null);
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+            );
+        } else {
+            sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, null, null);
+        }
+    }
+
+    function sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, lat, lon) {
+        const statusText = document.getElementById('statusMessage');
+        const now = new Date();
+        
+        const dateStr = now.toLocaleDateString('en-IN', { dateStyle: 'long' });
+        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const shift = getShiftDetails();
+
+        // Generate Security Code
+        const uniqueSecurityToken = generateSecureCode(name, now, shift.codeFlag, lat, lon, tokenTeamName, totalMemberCount);
+
+        let mapsUrl = "Unavailable (GPS Blocked)";
+        if (lat && lon) {
+            mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+        }
+
+        let message = `*🚧 Site Attendance 🚧*\n\n` +
+                      `*Status:* ✅ ${shift.type}\n` +
+                      `*Logged By:* ${name} (${role})\n`;
+        
+        if (role === "Site Engineer") {
+            message += `\n*Total Men at Work:* ${totalMemberCount}\n` +
+                       `${formattedTeamList}`;
+        }
+
+        message += `\n*Date:* ${dateStr}\n` +
+                   `*Time:* ${timeStr}\n` +
+                   `*Location Tracker:* ${mapsUrl}\n\n` +
+                   `*🔒 Verification Security Code:* \n\`${uniqueSecurityToken}\``;
+
+        const whatsappUrl = `https://api.whatsapp.com/send?phone=${OWNER_PHONE_NUMBER}&text=${encodeURIComponent(message)}`;
+        
+        statusText.innerText = "Opening WhatsApp payload redirection...";
+        window.open(whatsappUrl, '_blank');
+    }
+
+    // Owner Side Decoding Handler Interface
+    function decodeAttendanceToken() {
+        const codeInput = document.getElementById('secureCodeInput').value.trim();
+        const resultBox = document.getElementById('decodeResult');
+        
+        if (!codeInput) {
+            alert("Please paste a secure verification string code first.");
+            return;
+        }
+
+        try {
+            let base64 = codeInput;
+            while (base64.length % 4) { base64 += '='; }
+            
+            const decodedStr = atob(base64);
+            const segments = decodedStr.split('-');
+            
+            if (segments.length !== 9) {
+                throw new Error("Invalid format pattern structural mismatch.");
+            }
+
+            const rawDate = segments[0]; 
+            const dayName = segments[1]; 
+            const namePart = segments[2]; 
+            const rawTime = segments[3]; 
+            const shiftType = segments[4] === "IN" ? "PUNCH IN" : "PUNCH OUT";
+            const latStr = segments[5];
+            const lonStr = segments[6];
+            const teamName = segments[7].replace(/_/g, ' '); // Clean up underscores
+            const memberCount = segments[8];
+
+            const hasLocation = (latStr !== "NOLAT" && lonStr !== "NOLON");
+            const locationDisplay = hasLocation ? `${latStr}, ${lonStr}` : "GPS Unavailable";
+            
+            const formattedDate = `${rawDate.substring(6,8)}/${rawDate.substring(4,6)}/${rawDate.substring(0,4)}`;
+            const formattedTime = `${rawTime.substring(0,2)}:${rawTime.substring(2,4)}`;
+
+            let displayHtml = `📋 VERIFIED RECORD FOUND:\n` +
+                              `---------------------------\n` +
+                              `• Submitter Code:   ${namePart}...\n` +
+                              `• Logged Event:     ${shiftType}\n`;
+
+            if (teamName !== "N/A") {
+                displayHtml += `• Recorded Teams:   ${teamName}\n` +
+                               `• Total Men Working:${memberCount}\n`;
+            }
+
+            displayHtml += `• Checked Date:     ${formattedDate} (${dayName})\n` +
+                           `• System Timestamp: ${formattedTime}\n` +
+                           `• Location (Code):  ${locationDisplay}`;
+            
+            if(hasLocation) {
+                displayHtml += `\n<a href="https://www.google.com/maps?q=${latStr},${lonStr}" target="_blank" style="color: var(--primary-color); font-weight: bold; margin-top:10px; display:inline-block;">📍 View Location on Map</a>`;
+            }
+            
+            resultBox.innerHTML = displayHtml;
+            resultBox.classList.remove('hidden');
+        } catch (e) {
+            alert("Failed to read token. Check if the string matches the output or was modified.");
+            resultBox.classList.add('hidden');
+        }
+    }
+</script>
+
+</body>
+</html>
+
+```
