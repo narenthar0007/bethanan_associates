@@ -1,11 +1,4 @@
 
-Here is the fully updated code. I have introduced a dynamic **"+ Add Another Team"** button. This allows the Site Engineer to add as many team blocks (Team Name + Workers) as needed.
-
-The script will automatically parse all the blocks, calculate the **Total Men at Work**, and group the workers neatly under their respective team names in the final WhatsApp message. The decoder has also been adapted to register multiple teams safely.
-
-### Complete HTML/CSS/JS Code
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -91,7 +84,13 @@ The script will automatically parse all the blocks, calculate the **Total Men at
             font-size: 0.95rem;
         }
 
-        input[type="text"], select, textarea {
+        .optional-tag {
+            font-weight: normal;
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
             width: 100%;
             padding: 12px;
             border: 1px solid #ccc;
@@ -103,6 +102,16 @@ The script will automatically parse all the blocks, calculate the **Total Men at
 
         textarea {
             resize: vertical;
+        }
+
+        .count-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .count-field {
+            flex: 1;
         }
 
         .camera-container {
@@ -218,6 +227,7 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         }
 
         .hidden { display: none; }
+        .custom-team-wrapper { margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -239,7 +249,6 @@ The script will automatically parse all the blocks, calculate the **Total Men at
 
     <form id="attendanceForm" onsubmit="handleAttendance(event)">
         
-        <!-- Site Engineer Section -->
         <div id="enggGroup">
             <div class="form-group">
                 <label for="engineerName">Select Engineer Name</label>
@@ -254,13 +263,45 @@ The script will automatically parse all the blocks, calculate the **Total Men at
                 </select>
             </div>
 
-            <!-- Dynamic Teams Container -->
             <div id="teamsContainer">
                 <div class="team-block">
                     <label>Team Name / Category</label>
-                    <input type="text" class="team-category" placeholder="e.g. Carpenter Team, Masonry...">
+                    <select class="team-category" onchange="toggleCustomTeamField(this)">
+                        <option value="Site Management Team">Site Management Team</option>
+                        <option value="Surveying Team">Surveying Team</option>
+                        <option value="Structural Team">Structural Team</option>
+                        <option value="Masonry Team">Masonry Team</option>
+                        <option value="Formwork & Shuttering Team">Formwork & Shuttering Team</option>
+                        <option value="Electrical & Plumbing Team">Electrical & Plumbing Team</option>
+                        <option value="Safety Team">Safety Team</option>
+                        <option value="Quality Control Team">Quality Control Team</option>
+                        <option value="Design Team">Design Team</option>
+                        <option value="Planning & Scheduling Team">Planning & Scheduling Team</option>
+                        <option value="Geotechnical Team">Geotechnical Team</option>
+                        <option value="Environmental Team">Environmental Team</option>
+                        <option value="Procurement Team">Procurement Team</option>
+                        <option value="Contracts & Billing Team">Contracts & Billing Team</option>
+                        <option value="Research & Development Team">Research & Development Team</option>
+                        <option value="CUSTOM_TEAM">✨ Custom Team (Type below) ✨</option>
+                    </select>
                     
-                    <label style="margin-top: 15px;">Employees/Workers Present (Comma separated)</label>
+                    <div class="custom-team-wrapper hidden">
+                        <label style="margin-top: 10px; font-weight: normal; color:#e67e22;">Enter Custom Team Name</label>
+                        <input type="text" class="custom-team-name" placeholder="e.g. Painting Team, Tile Masters...">
+                    </div>
+                    
+                    <div class="count-row">
+                        <div class="count-field">
+                            <label>Skilled Count</label>
+                            <input type="number" class="team-skilled" min="0" value="0">
+                        </div>
+                        <div class="count-field">
+                            <label>Unskilled Count</label>
+                            <input type="number" class="team-unskilled" min="0" value="0">
+                        </div>
+                    </div>
+
+                    <label style="margin-top: 15px;">Employees/Workers Present <span class="optional-tag">(Comma separated)</span></label>
                     <textarea class="team-names" rows="2" placeholder="e.g. John, Mike, Sarah..."></textarea>
                 </div>
             </div>
@@ -268,7 +309,6 @@ The script will automatically parse all the blocks, calculate the **Total Men at
             <button type="button" class="btn-add-team" onclick="addTeamBlock()">+ Add Another Team</button>
         </div>
 
-        <!-- Individual Worker Section -->
         <div id="employeeGroup" class="form-group hidden">
             <label for="employeeName">Enter Worker Name</label>
             <input type="text" id="employeeName" placeholder="Type full name..." oninput="updateShiftBadge()">
@@ -293,6 +333,25 @@ The script will automatically parse all the blocks, calculate the **Total Men at
 
 <script>
     const OWNER_PHONE_NUMBER = '919942223010'; 
+
+    const TEAM_OPTIONS_HTML = `
+        <option value="Site Management Team">Site Management Team</option>
+        <option value="Surveying Team">Surveying Team</option>
+        <option value="Structural Team">Structural Team</option>
+        <option value="Masonry Team">Masonry Team</option>
+        <option value="Formwork & Shuttering Team">Formwork & Shuttering Team</option>
+        <option value="Electrical & Plumbing Team">Electrical & Plumbing Team</option>
+        <option value="Safety Team">Safety Team</option>
+        <option value="Quality Control Team">Quality Control Team</option>
+        <option value="Design Team">Design Team</option>
+        <option value="Planning & Scheduling Team">Planning & Scheduling Team</option>
+        <option value="Geotechnical Team">Geotechnical Team</option>
+        <option value="Environmental Team">Environmental Team</option>
+        <option value="Procurement Team">Procurement Team</option>
+        <option value="Contracts & Billing Team">Contracts & Billing Team</option>
+        <option value="Research & Development Team">Research & Development Team</option>
+        <option value="CUSTOM_TEAM">✨ Custom Team (Type below) ✨</option>
+    `;
 
     window.addEventListener('DOMContentLoaded', () => {
         initCamera();
@@ -353,7 +412,15 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         updateShiftBadge();
     }
 
-    // Function to add new team blocks dynamically
+    function toggleCustomTeamField(selectElement) {
+        const customWrapper = selectElement.parentElement.querySelector('.custom-team-wrapper');
+        if (selectElement.value === "CUSTOM_TEAM") {
+            customWrapper.classList.remove('hidden');
+        } else {
+            customWrapper.classList.add('hidden');
+        }
+    }
+
     function addTeamBlock() {
         const container = document.getElementById('teamsContainer');
         const block = document.createElement('div');
@@ -363,7 +430,25 @@ The script will automatically parse all the blocks, calculate the **Total Men at
                 <label style="margin: 0;">Team Name / Category</label>
                 <button type="button" class="btn-remove-team" onclick="this.parentElement.parentElement.remove()">❌ Remove</button>
             </div>
-            <input type="text" class="team-category" placeholder="e.g. Plumbers, Electricians...">
+            <select class="team-category" onchange="toggleCustomTeamField(this)">
+                ${TEAM_OPTIONS_HTML}
+            </select>
+            
+            <div class="custom-team-wrapper hidden">
+                <label style="margin-top: 10px; font-weight: normal; color:#e67e22;">Enter Custom Team Name</label>
+                <input type="text" class="custom-team-name" placeholder="e.g. Painting Team, Tile Masters...">
+            </div>
+            
+            <div class="count-row">
+                <div class="count-field">
+                    <label>Skilled Count</label>
+                    <input type="number" class="team-skilled" min="0" value="0">
+                </div>
+                <div class="count-field">
+                    <label>Unskilled Count</label>
+                    <input type="number" class="team-unskilled" min="0" value="0">
+                </div>
+            </div>
             
             <label style="margin-top: 15px;">Employees/Workers Present (Comma separated)</label>
             <textarea class="team-names" rows="2" placeholder="e.g. John, Mike, Sarah..."></textarea>
@@ -371,7 +456,7 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         container.appendChild(block);
     }
 
-    function generateSecureCode(name, dateObj, shiftFlag, lat, lon, tokenTeamName, totalMemberCount) {
+    function generateSecureCode(name, dateObj, shiftFlag, lat, lon, tokenTeamName, totalSkilled, totalUnskilled) {
         const year = dateObj.getFullYear();
         const month = String(dateObj.getMonth() + 1).padStart(2, '0');
         const dayNum = String(dateObj.getDate()).padStart(2, '0');
@@ -389,9 +474,8 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         const lonStr = lon ? lon.toFixed(5) : "NOLON";
 
         const safeTeamName = (tokenTeamName || "N/A").replace(/-/g, '_').replace(/\s+/g, '_');
-        const safeCount = totalMemberCount || 0;
 
-        const simpleReadablePart = `${year}${month}${dayNum}-${dayName}-${namePart}-${hh}${mm}-${shiftFlag}-${latStr}-${lonStr}-${safeTeamName}-${safeCount}`;
+        const simpleReadablePart = `${year}${month}${dayNum}-${dayName}-${namePart}-${hh}${mm}-${shiftFlag}-${latStr}-${lonStr}-${safeTeamName}-${totalSkilled}-${totalUnskilled}`;
         
         return btoa(simpleReadablePart).replace(/=/g, ''); 
     }
@@ -402,7 +486,8 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         const role = document.getElementById('roleType').value;
         let name = "";
         let formattedTeamList = "";
-        let totalMemberCount = 0;
+        let globalSkilled = 0;
+        let globalUnskilled = 0;
         let validTeamCount = 0;
         let tokenTeamName = "N/A";
 
@@ -410,34 +495,37 @@ The script will automatically parse all the blocks, calculate the **Total Men at
             name = document.getElementById('engineerName').value;
             if (!name) return alert("Please pick an Engineer Name.");
 
-            // Loop through all dynamic team blocks
             const teamBlocks = document.querySelectorAll('.team-block');
             
             teamBlocks.forEach(block => {
-                const category = block.querySelector('.team-category').value.trim();
+                let category = block.querySelector('.team-category').value;
+                if (category === "CUSTOM_TEAM") {
+                    const customInput = block.querySelector('.custom-team-name').value.trim();
+                    category = customInput ? customInput : "Unnamed Custom Team";
+                }
+
+                const skilledCount = parseInt(block.querySelector('.team-skilled').value) || 0;
+                const unskilledCount = parseInt(block.querySelector('.team-unskilled').value) || 0;
                 const rawNames = block.querySelector('.team-names').value;
                 
-                if (category && rawNames) {
+                if (skilledCount > 0 || unskilledCount > 0 || rawNames.trim()) {
+                    validTeamCount++;
+                    if (validTeamCount === 1) tokenTeamName = category; 
+                    
+                    globalSkilled += skilledCount;
+                    globalUnskilled += unskilledCount;
+                    
                     const teamArray = rawNames.split(',').map(item => item.trim()).filter(item => item !== "");
                     
+                    formattedTeamList += `\n*Team:* ${category}\n`;
+                    formattedTeamList += ` ▪ Skilled Workers: ${skilledCount}\n`;
+                    formattedTeamList += ` ▪ Unskilled Workers: ${unskilledCount}\n`;
                     if (teamArray.length > 0) {
-                        validTeamCount++;
-                        if (validTeamCount === 1) tokenTeamName = category; // Set to first team name initially
-                        
-                        totalMemberCount += teamArray.length;
-                        
-                        // Format specifically for this team
-                        formattedTeamList += `\n*Team:* ${category} (${teamArray.length} workers)\n`;
-                        formattedTeamList += teamArray.map(item => `  ▪ ${item}`).join('\n') + `\n`;
+                        formattedTeamList += ` ▪ Names: ${teamArray.join(', ')}\n`;
                     }
                 }
             });
-
-            if (validTeamCount === 0) {
-                return alert("Please enter at least one Team Name and its members.");
-            }
-
-            // If there are multiple teams, update the token team name to reflect that
+            
             if (validTeamCount > 1) {
                 tokenTeamName = "Multiple_Teams";
             }
@@ -453,20 +541,20 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
-                    sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, position.coords.latitude, position.coords.longitude);
+                    sendData(role, name, formattedTeamList, tokenTeamName, globalSkilled, globalUnskilled, position.coords.latitude, position.coords.longitude);
                 },
                 () => {
                     statusText.innerText = "Location timeout. Submitting without GPS...";
-                    sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, null, null);
+                    sendData(role, name, formattedTeamList, tokenTeamName, globalSkilled, globalUnskilled, null, null);
                 },
                 { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
             );
         } else {
-            sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, null, null);
+            sendData(role, name, formattedTeamList, tokenTeamName, globalSkilled, globalUnskilled, null, null);
         }
     }
 
-    function sendData(role, name, formattedTeamList, tokenTeamName, totalMemberCount, lat, lon) {
+    function sendData(role, name, formattedTeamList, tokenTeamName, totalSkilled, totalUnskilled, lat, lon) {
         const statusText = document.getElementById('statusMessage');
         const now = new Date();
         
@@ -474,8 +562,7 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
         const shift = getShiftDetails();
 
-        // Generate Security Code
-        const uniqueSecurityToken = generateSecureCode(name, now, shift.codeFlag, lat, lon, tokenTeamName, totalMemberCount);
+        const uniqueSecurityToken = generateSecureCode(name, now, shift.codeFlag, lat, lon, tokenTeamName, totalSkilled, totalUnskilled);
 
         let mapsUrl = "Unavailable (GPS Blocked)";
         if (lat && lon) {
@@ -487,8 +574,14 @@ The script will automatically parse all the blocks, calculate the **Total Men at
                       `*Logged By:* ${name} (${role})\n`;
         
         if (role === "Site Engineer") {
-            message += `\n*Total Men at Work:* ${totalMemberCount}\n` +
-                       `${formattedTeamList}`;
+            if (totalSkilled > 0 || totalUnskilled > 0 || formattedTeamList !== "") {
+                message += `${formattedTeamList}\n` +
+                           `*Total Summary Counts:*` +
+                           `\n 🛠️ Total Skilled: ${totalSkilled}` +
+                           `\n 🧱 Total Unskilled: ${totalUnskilled}\n`;
+            } else {
+                message += `\n*Team Data:* None Recorded (Site Engineer Only)\n`;
+            }
         }
 
         message += `\n*Date:* ${dateStr}\n` +
@@ -502,7 +595,6 @@ The script will automatically parse all the blocks, calculate the **Total Men at
         window.open(whatsappUrl, '_blank');
     }
 
-    // Owner Side Decoding Handler Interface
     function decodeAttendanceToken() {
         const codeInput = document.getElementById('secureCodeInput').value.trim();
         const resultBox = document.getElementById('decodeResult');
@@ -519,7 +611,7 @@ The script will automatically parse all the blocks, calculate the **Total Men at
             const decodedStr = atob(base64);
             const segments = decodedStr.split('-');
             
-            if (segments.length !== 9) {
+            if (segments.length !== 10) {
                 throw new Error("Invalid format pattern structural mismatch.");
             }
 
@@ -530,8 +622,9 @@ The script will automatically parse all the blocks, calculate the **Total Men at
             const shiftType = segments[4] === "IN" ? "PUNCH IN" : "PUNCH OUT";
             const latStr = segments[5];
             const lonStr = segments[6];
-            const teamName = segments[7].replace(/_/g, ' '); // Clean up underscores
-            const memberCount = segments[8];
+            const teamName = segments[7].replace(/_/g, ' '); 
+            const skilledCount = parseInt(segments[8]);
+            const unskilledCount = parseInt(segments[9]);
 
             const hasLocation = (latStr !== "NOLAT" && lonStr !== "NOLON");
             const locationDisplay = hasLocation ? `${latStr}, ${lonStr}` : "GPS Unavailable";
@@ -546,7 +639,10 @@ The script will automatically parse all the blocks, calculate the **Total Men at
 
             if (teamName !== "N/A") {
                 displayHtml += `• Recorded Teams:   ${teamName}\n` +
-                               `• Total Men Working:${memberCount}\n`;
+                               `• Skilled Count:    ${skilledCount}\n` +
+                               `• Unskilled Count:  ${unskilledCount}\n`;
+            } else {
+                displayHtml += `• Team Data:        None (Engineer Only)\n`;
             }
 
             displayHtml += `• Checked Date:     ${formattedDate} (${dayName})\n` +
@@ -568,5 +664,3 @@ The script will automatically parse all the blocks, calculate the **Total Men at
 
 </body>
 </html>
-
-```
