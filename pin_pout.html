@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> Site Attendance System</title>
+    <title>Site Attendance System</title>
     <style>
         :root {
             --primary-color: #f39c12; /* Construction Yellow */
@@ -11,6 +12,7 @@
             --light-color: #ecf0f1;
             --success-color: #27ae60;
             --owner-color: #8e44ad;
+            --secondary-color: #3498db;
         }
 
         body {
@@ -79,18 +81,39 @@
             margin-bottom: 8px;
             font-weight: 600;
             color: var(--dark-color);
+            font-size: 0.95rem;
         }
 
-        input[type="text"], select {
+        .optional-tag {
+            font-weight: normal;
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
             width: 100%;
             padding: 12px;
             border: 1px solid #ccc;
             border-radius: 4px;
             box-sizing: border-box;
-            font-size: 16px;
+            font-size: 15px;
+            font-family: inherit;
         }
 
-        /* Camera Section Styles */
+        textarea {
+            resize: vertical;
+        }
+
+        .count-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .count-field {
+            flex: 1;
+        }
+
         .camera-container {
             background: #000;
             border-radius: 6px;
@@ -108,7 +131,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transform: scaleX(-1); /* Mirror view for selfies */
+            transform: scaleX(-1); 
         }
 
         .shift-badge {
@@ -135,6 +158,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            margin-top: 15px;
         }
 
         .btn-decode {
@@ -148,6 +172,38 @@
             font-weight: bold;
             cursor: pointer;
             margin-top: 10px;
+        }
+
+        .btn-add-team {
+            width: 100%;
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+            margin-bottom: 15px;
+        }
+
+        .btn-remove-team {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .team-block {
+            background: #f9f9f9;
+            border: 1px dashed #ccc;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
         }
 
         .location-status {
@@ -167,9 +223,11 @@
             font-size: 0.95rem;
             color: #2c3e50;
             white-space: pre-wrap;
+            line-height: 1.5;
         }
 
         .hidden { display: none; }
+        .custom-team-wrapper { margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -186,26 +244,73 @@
 
     <div class="tab-container">
         <button class="tab-btn active" onclick="switchTab('site-engg')">Site Engineer</button>
-        <button class="tab-btn" onclick="switchTab('employee')">Employee / Worker</button>
+        <button class="tab-btn" onclick="switchTab('employee')">Individual Worker</button>
     </div>
 
     <form id="attendanceForm" onsubmit="handleAttendance(event)">
-        <div id="enggGroup" class="form-group">
-            <label for="engineerName">Select Engineer Name</label>
-            <select id="engineerName" onchange="updateShiftBadge()">
-                <option value="" disabled selected>-- Choose Name --</option>
-                <option value="Muralikrishna">Muralikrishna</option>
-                <option value="Chelladurai">Chelladurai</option>
-                <option value="Vinoth">Vinoth</option>
-                <option value="Ganjayagandhi">Ganjayagandhi</option>
-                <option value="Preethi">Preethi</option>
-                <option value="Krishnaveni">Krishnaveni</option>
-                <!-- <option value="Mahi">Mahi</option> -->
-            </select>
+        
+        <div id="enggGroup">
+            <div class="form-group">
+                <label for="engineerName">Select Engineer Name</label>
+                <select id="engineerName" onchange="updateShiftBadge()">
+                    <option value="" disabled selected>-- Choose Name --</option>
+                    <option value="Muralikrishna">Muralikrishna</option>
+                    <option value="Chelladurai">Chelladurai</option>
+                    <option value="Vinoth">Vinoth</option>
+                    <option value="Ganjayagandhi">Ganjayagandhi</option>
+                    <option value="Preethi">Preethi</option>
+                    <option value="Krishnaveni">Krishnaveni</option>
+                </select>
+            </div>
+
+            <div id="teamsContainer">
+                <div class="team-block">
+                    <label>Team Name / Category</label>
+                    <select class="team-category" onchange="toggleCustomTeamField(this)">
+                        <option value="Site Management Team">Site Management Team</option>
+                        <option value="Surveying Team">Surveying Team</option>
+                        <option value="Structural Team">Structural Team</option>
+                        <option value="Masonry Team">Masonry Team</option>
+                        <option value="Formwork & Shuttering Team">Formwork & Shuttering Team</option>
+                        <option value="Electrical & Plumbing Team">Electrical & Plumbing Team</option>
+                        <option value="Safety Team">Safety Team</option>
+                        <option value="Quality Control Team">Quality Control Team</option>
+                        <option value="Design Team">Design Team</option>
+                        <option value="Planning & Scheduling Team">Planning & Scheduling Team</option>
+                        <option value="Geotechnical Team">Geotechnical Team</option>
+                        <option value="Environmental Team">Environmental Team</option>
+                        <option value="Procurement Team">Procurement Team</option>
+                        <option value="Contracts & Billing Team">Contracts & Billing Team</option>
+                        <option value="Research & Development Team">Research & Development Team</option>
+                        <option value="CUSTOM_TEAM">✨ Custom Team (Type below) ✨</option>
+                    </select>
+                    
+                    <div class="custom-team-wrapper hidden">
+                        <label style="margin-top: 10px; font-weight: normal; color:#e67e22;">Enter Custom Team Name</label>
+                        <input type="text" class="custom-team-name" placeholder="e.g. Painting Team, Tile Masters...">
+                    </div>
+                    
+                    <div class="count-row">
+                        <div class="count-field">
+                            <label>Skilled Count</label>
+                            <input type="number" class="team-skilled" min="0" value="0">
+                        </div>
+                        <div class="count-field">
+                            <label>Unskilled Count</label>
+                            <input type="number" class="team-unskilled" min="0" value="0">
+                        </div>
+                    </div>
+
+                    <label style="margin-top: 15px;">Employees/Workers Present <span class="optional-tag">(Comma separated)</span></label>
+                    <textarea class="team-names" rows="2" placeholder="e.g. John, Mike, Sarah..."></textarea>
+                </div>
+            </div>
+
+            <button type="button" class="btn-add-team" onclick="addTeamBlock()">+ Add Another Team</button>
         </div>
 
         <div id="employeeGroup" class="form-group hidden">
-            <label for="employeeName">Enter Employee/Worker Name</label>
+            <label for="employeeName">Enter Worker Name</label>
             <input type="text" id="employeeName" placeholder="Type full name..." oninput="updateShiftBadge()">
         </div>
 
@@ -227,13 +332,31 @@
 </div>
 
 <script>
-    const OWNER_PHONE_NUMBER = '919942223010'; 
+    const OWNER_PHONE_NUMBER = '919942223042'; 
 
-    // Initialize Camera on page load
+    const TEAM_OPTIONS_HTML = `
+        <option value="Site Management Team">Site Management Team</option>
+        <option value="Surveying Team">Surveying Team</option>
+        <option value="Structural Team">Structural Team</option>
+        <option value="Masonry Team">Masonry Team</option>
+        <option value="Formwork & Shuttering Team">Formwork & Shuttering Team</option>
+        <option value="Electrical & Plumbing Team">Electrical & Plumbing Team</option>
+        <option value="Safety Team">Safety Team</option>
+        <option value="Quality Control Team">Quality Control Team</option>
+        <option value="Design Team">Design Team</option>
+        <option value="Planning & Scheduling Team">Planning & Scheduling Team</option>
+        <option value="Geotechnical Team">Geotechnical Team</option>
+        <option value="Environmental Team">Environmental Team</option>
+        <option value="Procurement Team">Procurement Team</option>
+        <option value="Contracts & Billing Team">Contracts & Billing Team</option>
+        <option value="Research & Development Team">Research & Development Team</option>
+        <option value="CUSTOM_TEAM">✨ Custom Team (Type below) ✨</option>
+    `;
+
     window.addEventListener('DOMContentLoaded', () => {
         initCamera();
         updateShiftBadge();
-        setInterval(updateShiftBadge, 60000); // Keep tracking time accurately
+        setInterval(updateShiftBadge, 60000); 
     });
 
     function initCamera() {
@@ -250,11 +373,10 @@
         }
     }
 
-    // Dynamic Automatic Determination: Morning vs Afternoon
     function getShiftDetails() {
         const now = new Date();
         const currentHour = now.getHours();
-        const isPunchIn = currentHour < 13; // True if before 1:00 PM (13:00)
+        const isPunchIn = currentHour < 13; 
         return {
             type: isPunchIn ? "PUNCH IN" : "PUNCH OUT",
             codeFlag: isPunchIn ? "IN" : "OUT"
@@ -290,8 +412,51 @@
         updateShiftBadge();
     }
 
-    // Logic to compile the requested algorithmic string
-    function generateSecureCode(name, dateObj, shiftFlag) {
+    function toggleCustomTeamField(selectElement) {
+        const customWrapper = selectElement.parentElement.querySelector('.custom-team-wrapper');
+        if (selectElement.value === "CUSTOM_TEAM") {
+            customWrapper.classList.remove('hidden');
+        } else {
+            customWrapper.classList.add('hidden');
+        }
+    }
+
+    function addTeamBlock() {
+        const container = document.getElementById('teamsContainer');
+        const block = document.createElement('div');
+        block.className = 'team-block';
+        block.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <label style="margin: 0;">Team Name / Category</label>
+                <button type="button" class="btn-remove-team" onclick="this.parentElement.parentElement.remove()">❌ Remove</button>
+            </div>
+            <select class="team-category" onchange="toggleCustomTeamField(this)">
+                ${TEAM_OPTIONS_HTML}
+            </select>
+            
+            <div class="custom-team-wrapper hidden">
+                <label style="margin-top: 10px; font-weight: normal; color:#e67e22;">Enter Custom Team Name</label>
+                <input type="text" class="custom-team-name" placeholder="e.g. Painting Team, Tile Masters...">
+            </div>
+            
+            <div class="count-row">
+                <div class="count-field">
+                    <label>Skilled Count</label>
+                    <input type="number" class="team-skilled" min="0" value="0">
+                </div>
+                <div class="count-field">
+                    <label>Unskilled Count</label>
+                    <input type="number" class="team-unskilled" min="0" value="0">
+                </div>
+            </div>
+            
+            <label style="margin-top: 15px;">Employees/Workers Present (Comma separated)</label>
+            <textarea class="team-names" rows="2" placeholder="e.g. John, Mike, Sarah..."></textarea>
+        `;
+        container.appendChild(block);
+    }
+
+    function generateSecureCode(name, dateObj, shiftFlag, lat, lon, tokenTeamName, totalSkilled, totalUnskilled) {
         const year = dateObj.getFullYear();
         const month = String(dateObj.getMonth() + 1).padStart(2, '0');
         const dayNum = String(dateObj.getDate()).padStart(2, '0');
@@ -299,17 +464,19 @@
         const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
         const dayName = days[dateObj.getDay()];
         
-        // Clean up the name string to draw structural 3-character prefix safely
         const cleanName = name.replace(/[^a-zA-Z]/g, '').toUpperCase();
         const namePart = cleanName.padEnd(3, 'X').substring(0, 3);
         
         const hh = String(dateObj.getHours()).padStart(2, '0');
         const mm = String(dateObj.getMinutes()).padStart(2, '0');
 
-        // Layout syntax pattern generation: DATE-DAY-NAME-TIME-SHIFTTYPE
-        const simpleReadablePart = `${year}${month}${dayNum}-${dayName}-${namePart}-${hh}${mm}-${shiftFlag}`;
+        const latStr = lat ? lat.toFixed(5) : "NOLAT";
+        const lonStr = lon ? lon.toFixed(5) : "NOLON";
+
+        const safeTeamName = (tokenTeamName || "N/A").replace(/-/g, '_').replace(/\s+/g, '_');
+
+        const simpleReadablePart = `${year}${month}${dayNum}-${dayName}-${namePart}-${hh}${mm}-${shiftFlag}-${latStr}-${lonStr}-${safeTeamName}-${totalSkilled}-${totalUnskilled}`;
         
-        // Simple obfuscation translation key algorithm mapping to prevent raw text modification
         return btoa(simpleReadablePart).replace(/=/g, ''); 
     }
 
@@ -318,13 +485,54 @@
         
         const role = document.getElementById('roleType').value;
         let name = "";
+        let formattedTeamList = "";
+        let globalSkilled = 0;
+        let globalUnskilled = 0;
+        let validTeamCount = 0;
+        let tokenTeamName = "N/A";
 
         if (role === "Site Engineer") {
             name = document.getElementById('engineerName').value;
             if (!name) return alert("Please pick an Engineer Name.");
+
+            const teamBlocks = document.querySelectorAll('.team-block');
+            
+            teamBlocks.forEach(block => {
+                let category = block.querySelector('.team-category').value;
+                if (category === "CUSTOM_TEAM") {
+                    const customInput = block.querySelector('.custom-team-name').value.trim();
+                    category = customInput ? customInput : "Unnamed Custom Team";
+                }
+
+                const skilledCount = parseInt(block.querySelector('.team-skilled').value) || 0;
+                const unskilledCount = parseInt(block.querySelector('.team-unskilled').value) || 0;
+                const rawNames = block.querySelector('.team-names').value;
+                
+                if (skilledCount > 0 || unskilledCount > 0 || rawNames.trim()) {
+                    validTeamCount++;
+                    if (validTeamCount === 1) tokenTeamName = category; 
+                    
+                    globalSkilled += skilledCount;
+                    globalUnskilled += unskilledCount;
+                    
+                    const teamArray = rawNames.split(',').map(item => item.trim()).filter(item => item !== "");
+                    
+                    formattedTeamList += `\n*Team:* ${category}\n`;
+                    formattedTeamList += ` ▪ Skilled Workers: ${skilledCount}\n`;
+                    formattedTeamList += ` ▪ Unskilled Workers: ${unskilledCount}\n`;
+                    if (teamArray.length > 0) {
+                        formattedTeamList += ` ▪ Names: ${teamArray.join(', ')}\n`;
+                    }
+                }
+            });
+            
+            if (validTeamCount > 1) {
+                tokenTeamName = "Multiple_Teams";
+            }
+
         } else {
             name = document.getElementById('employeeName').value.trim();
-            if (!name) return alert("Please input an Employee Name.");
+            if (!name) return alert("Please input a Worker Name.");
         }
 
         const statusText = document.getElementById('statusMessage');
@@ -333,20 +541,20 @@
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
-                    sendData(role, name, position.coords.latitude, position.coords.longitude);
+                    sendData(role, name, formattedTeamList, tokenTeamName, globalSkilled, globalUnskilled, position.coords.latitude, position.coords.longitude);
                 },
                 () => {
-                    statusText.innerText = "Location timeout. Submitting without GPS location coordinates...";
-                    sendData(role, name, null, null);
+                    statusText.innerText = "Location timeout. Submitting without GPS...";
+                    sendData(role, name, formattedTeamList, tokenTeamName, globalSkilled, globalUnskilled, null, null);
                 },
                 { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
             );
         } else {
-            sendData(role, name, null, null);
+            sendData(role, name, formattedTeamList, tokenTeamName, globalSkilled, globalUnskilled, null, null);
         }
     }
 
-    function sendData(role, name, lat, lon) {
+    function sendData(role, name, formattedTeamList, tokenTeamName, totalSkilled, totalUnskilled, lat, lon) {
         const statusText = document.getElementById('statusMessage');
         const now = new Date();
         
@@ -354,22 +562,32 @@
         const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
         const shift = getShiftDetails();
 
-        // Generate algorithmic verification data code string
-        const uniqueSecurityToken = generateSecureCode(name, now, shift.codeFlag);
+        const uniqueSecurityToken = generateSecureCode(name, now, shift.codeFlag, lat, lon, tokenTeamName, totalSkilled, totalUnskilled);
 
         let mapsUrl = "Unavailable (GPS Blocked)";
         if (lat && lon) {
-            mapsUrl = `https://maps.google.com/?q=${lat},${lon}`;
+            mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
         }
 
-        const message = `*🚧  🚧*\n\n` +
-                        `*Status:* ✅ ${shift.type}\n` +
-                        `*Designation:* ${role}\n` +
-                        `*Name:* ${name}\n` +
-                        `*Date:* ${dateStr}\n` +
-                        `*Time:* ${timeStr}\n` +
-                        `*Location Tracker:* ${mapsUrl}\n\n` +
-                        `*🔒 Verification Security Code:* \n\`${uniqueSecurityToken}\``;
+        let message = `*🚧 Site Attendance 🚧*\n\n` +
+                      `*Status:* ✅ ${shift.type}\n` +
+                      `*Logged By:* ${name} (${role})\n`;
+        
+        if (role === "Site Engineer") {
+            if (totalSkilled > 0 || totalUnskilled > 0 || formattedTeamList !== "") {
+                message += `${formattedTeamList}\n` +
+                           `*Total Summary Counts:*` +
+                           `\n 🛠️ Total Skilled: ${totalSkilled}` +
+                           `\n 🧱 Total Unskilled: ${totalUnskilled}\n`;
+            } else {
+                message += `\n*Team Data:* None Recorded (Site Engineer Only)\n`;
+            }
+        }
+
+        message += `\n*Date:* ${dateStr}\n` +
+                   `*Time:* ${timeStr}\n` +
+                   `*Location Tracker:* ${mapsUrl}\n\n` +
+                   `*🔒 Verification Security Code:* \n\`${uniqueSecurityToken}\``;
 
         const whatsappUrl = `https://api.whatsapp.com/send?phone=${OWNER_PHONE_NUMBER}&text=${encodeURIComponent(message)}`;
         
@@ -377,7 +595,6 @@
         window.open(whatsappUrl, '_blank');
     }
 
-    // Owner Side Decoding Handler Interface
     function decodeAttendanceToken() {
         const codeInput = document.getElementById('secureCodeInput').value.trim();
         const resultBox = document.getElementById('decodeResult');
@@ -388,34 +605,55 @@
         }
 
         try {
-            // Re-pad the Base64 padding structure string format dynamically if it was stripped
             let base64 = codeInput;
             while (base64.length % 4) { base64 += '='; }
             
             const decodedStr = atob(base64);
             const segments = decodedStr.split('-');
             
-            if (segments.length !== 5) {
+            if (segments.length !== 10) {
                 throw new Error("Invalid format pattern structural mismatch.");
             }
 
-            const rawDate = segments[0]; // YYYYMMDD
-            const dayName = segments[1]; // DAY
-            const namePart = segments[2]; // NAME PREFIX
-            const rawTime = segments[3]; // HHMM
-            const shiftType = segments[4] === "IN" ? "PUNCH IN (Morning)" : "PUNCH OUT (Afternoon)";
+            const rawDate = segments[0]; 
+            const dayName = segments[1]; 
+            const namePart = segments[2]; 
+            const rawTime = segments[3]; 
+            const shiftType = segments[4] === "IN" ? "PUNCH IN" : "PUNCH OUT";
+            const latStr = segments[5];
+            const lonStr = segments[6];
+            const teamName = segments[7].replace(/_/g, ' '); 
+            const skilledCount = parseInt(segments[8]);
+            const unskilledCount = parseInt(segments[9]);
 
-            // Format strings for reading display presentation clean
+            const hasLocation = (latStr !== "NOLAT" && lonStr !== "NOLON");
+            const locationDisplay = hasLocation ? `${latStr}, ${lonStr}` : "GPS Unavailable";
+            
             const formattedDate = `${rawDate.substring(6,8)}/${rawDate.substring(4,6)}/${rawDate.substring(0,4)}`;
             const formattedTime = `${rawTime.substring(0,2)}:${rawTime.substring(2,4)}`;
 
-            resultBox.innerText = `📋 VERIFIED RECORD FOUND:\n` +
-                                  `---------------------------\n` +
-                                  `• Worker Name Code: ${namePart}...\n` +
-                                  `• Logged Event:     ${shiftType}\n` +
-                                  `• Checked Date:     ${formattedDate} (${dayName})\n` +
-                                  `• System Timestamp: ${formattedTime}`;
+            let displayHtml = `📋 VERIFIED RECORD FOUND:\n` +
+                              `---------------------------\n` +
+                              `• Submitter Code:   ${namePart}...\n` +
+                              `• Logged Event:     ${shiftType}\n`;
+
+            if (teamName !== "N/A") {
+                displayHtml += `• Recorded Teams:   ${teamName}\n` +
+                               `• Skilled Count:    ${skilledCount}\n` +
+                               `• Unskilled Count:  ${unskilledCount}\n`;
+            } else {
+                displayHtml += `• Team Data:        None (Engineer Only)\n`;
+            }
+
+            displayHtml += `• Checked Date:     ${formattedDate} (${dayName})\n` +
+                           `• System Timestamp: ${formattedTime}\n` +
+                           `• Location (Code):  ${locationDisplay}`;
             
+            if(hasLocation) {
+                displayHtml += `\n<a href="https://www.google.com/maps?q=${latStr},${lonStr}" target="_blank" style="color: var(--primary-color); font-weight: bold; margin-top:10px; display:inline-block;">📍 View Location on Map</a>`;
+            }
+            
+            resultBox.innerHTML = displayHtml;
             resultBox.classList.remove('hidden');
         } catch (e) {
             alert("Failed to read token. Check if the string matches the output or was modified.");
